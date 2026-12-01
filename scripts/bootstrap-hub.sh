@@ -12,9 +12,9 @@ echo "==> Installing Argo CD on context '$context'"
 # Server-side apply: the ApplicationSet CRD is too large for the client-side annotation.
 kc kustomize bootstrap/argocd | kc apply --server-side --force-conflicts -f -
 
-echo "==> Waiting for Argo CD to become available"
-kc -n argocd wait --for=condition=Available deployment --all --timeout=300s
-kc -n argocd rollout status statefulset/argocd-application-controller --timeout=300s
+echo "==> Waiting for Argo CD to become available (first run pulls ~1 GB of images)"
+kc -n argocd wait --for=condition=Available deployment --all --timeout=600s
+kc -n argocd rollout status statefulset/argocd-application-controller --timeout=600s
 
 echo "==> Applying the root Application"
 kc apply -f bootstrap/root-app.yaml
