@@ -16,6 +16,16 @@ echo "==> Waiting for Argo CD to become available (first run pulls ~1 GB of imag
 kc -n argocd wait --for=condition=Available deployment --all --timeout=600s
 kc -n argocd rollout status statefulset/argocd-application-controller --timeout=600s
 
+echo "==> Creating the Grafana admin secret (kept out of Git)"
+kc create namespace monitoring --dry-run=client -o yaml | kc apply -f -
+if kc -n monitoring get secret grafana-admin >/dev/null 2>&1; then
+  echo "secret/grafana-admin already exists, keeping it"
+else
+  kc -n monitoring create secret generic grafana-admin \
+    --from-literal=admin-user=admin \
+    --from-literal=admin-password="$(openssl rand -base64 24)"
+fi
+
 echo "==> Applying the root Application"
 kc apply -f bootstrap/root-app.yaml
 
@@ -24,3 +34,6 @@ echo "Done. Open the UI with:"
 echo "  kubectl --context $context -n argocd port-forward svc/argocd-server 8080:443"
 echo "Initial admin password:"
 echo "  argocd admin initial-password -n argocd --kube-context $context"
+echo "Grafana (user admin):"
+echo "  kubectl --context $context -n monitoring port-forward svc/kps-grafana 3000:80"
+echo "  kubectl --context $context -n monitoring get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d"
