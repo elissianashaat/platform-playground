@@ -1,0 +1,32 @@
+# Metrics and alerting for the hub: kube-prometheus-stack from its Helm chart,
+# with values, extra scrape targets and our own alert rules from platform/monitoring.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 94.4.1
+      helm:
+        releaseName: kps
+        valueFiles:
+          - $values/platform/monitoring/values.yaml
+    - repoURL: https://github.com/elissianashaat/platform-playground.git
+      targetRevision: main
+      ref: values
+      path: platform/monitoring
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true                 # the chart's CRDs are too large for client-side apply
+      - SkipDryRunOnMissingResource=true     # our ServiceMonitor and rules use CRDs from the same sync

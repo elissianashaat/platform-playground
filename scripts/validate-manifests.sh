@@ -12,7 +12,7 @@ KUBERNETES_VERSION=1.36.0
 K8S_SCHEMAS_SHA=e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1   # yannh/kubernetes-json-schema
 CRD_SCHEMAS_SHA=b50f3fbc45169a14b6d2d3f767b32fd96ef4a3fa   # datreeio/CRDs-catalog (Argo CD CRDs and more)
 
-manifest_dirs=(bootstrap clusters)
+manifest_dirs=(bootstrap clusters platform)
 
 if command -v kustomize >/dev/null; then
   render() { kustomize build "$1"; }

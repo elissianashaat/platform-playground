@@ -60,7 +60,7 @@ jobs:
         run: pipx run zizmor==1.33.1 --offline --format github .
 
   manifests:
-    name: manifests (kubeconform)
+    name: manifests (kubeconform, promtool)
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -69,12 +69,15 @@ jobs:
       KUSTOMIZE_SHA256: cb9e31198d3f63b44848bd0afc4c8efc56e6cfef9c93a4a39a211940e6decd61
       KUBECONFORM_VERSION: 0.8.0
       KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+      # promtool ships with Prometheus; match the version kube-prometheus-stack deploys
+      PROMETHEUS_VERSION: 3.16.0
+      PROMETHEUS_SHA256: 68727009472a2c02e1ff7f062fd5b3e637285bffc8fc2d340c76fb449d6e0f34
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: install kustomize and kubeconform (checksum-verified)
+      - name: install kustomize, kubeconform and promtool (checksum-verified)
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
           cd "$RUNNER_TEMP"
@@ -84,12 +87,21 @@ jobs:
             "https://github.com/yannh/kubeconform/releases/download/v${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
           echo "${KUSTOMIZE_SHA256}  kustomize.tar.gz" | sha256sum -c -
           echo "${KUBECONFORM_SHA256}  kubeconform.tar.gz" | sha256sum -c -
+          curl -sSfL -o prometheus.tar.gz \
+            "https://github.com/prometheus/prometheus/releases/download/v${PROMETHEUS_VERSION}/prometheus-${PROMETHEUS_VERSION}.linux-amd64.tar.gz"
+          echo "${PROMETHEUS_SHA256}  prometheus.tar.gz" | sha256sum -c -
           tar -xzf kustomize.tar.gz -C bin kustomize
           tar -xzf kubeconform.tar.gz -C bin kubeconform
+          tar -xzf prometheus.tar.gz -C bin --strip-components=1 "prometheus-${PROMETHEUS_VERSION}.linux-amd64/promtool"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
       - name: kubeconform
         run: ./scripts/validate-manifests.sh
+
+      - name: promtool (alert rules check and unit tests)
+        run: |
+          yq --version   # preinstalled on GitHub's Ubuntu runners
+          ./scripts/test-alerts.sh
 
   ci-ok:
     # The single check branch protection requires; it fails if any job failed or was skipped.
