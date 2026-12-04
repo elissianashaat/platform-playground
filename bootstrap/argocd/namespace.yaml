@@ -1,0 +1,6 @@
+# The namespace Argo CD lives in. The upstream install.yaml doesn't create one,
+# so we create it here and the kustomization puts everything inside it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: argocd
