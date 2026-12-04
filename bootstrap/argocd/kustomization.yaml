@@ -1,0 +1,14 @@
+# What "install Argo CD" means for this repo: the upstream manifest at one exact
+# version, placed in the argocd namespace. Render it with:
+#   kubectl kustomize bootstrap/argocd
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Every namespaced resource below lands in this namespace.
+namespace: argocd
+
+resources:
+  - namespace.yaml
+  # Upstream Argo CD v3.6.3. The URL uses the commit the v3.6.3 tag points at,
+  # not the tag name, because a tag can be moved and a commit can't.
+  - https://raw.githubusercontent.com/argoproj/argo-cd/b4accc482028fd529b3e4508ef9f28977b552b50/manifests/install.yaml
