@@ -1,0 +1,23 @@
+# An Argo CD Application that points at Argo CD's own install (bootstrap/argocd).
+# After this, upgrading Argo CD is a PR that changes the pinned commit in
+# bootstrap/argocd/kustomization.yaml; Argo CD sees the merge and upgrades itself.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+  namespace: argocd          # Application objects must live in Argo CD's namespace
+spec:
+  project: default           # built-in AppProject with no restrictions
+  source:                    # WHERE the desired state comes from
+    repoURL: https://github.com/elissianashaat/platform-playground.git
+    targetRevision: main     # branch to follow
+    path: bootstrap/argocd   # folder in the repo; Argo CD sees kustomization.yaml and renders it
+  destination:               # WHERE it gets deployed
+    server: https://kubernetes.default.svc   # "this same cluster"
+    namespace: argocd
+  syncPolicy:
+    automated:               # sync on every change in Git, without a click
+      prune: false           # never delete Argo CD's own resources, even if a bad commit removes them from Git
+      selfHeal: true         # undo manual changes made on the cluster
+    syncOptions:
+      - ServerSideApply=true # same reason as the bootstrap script: the ApplicationSet CRD is too big otherwise
