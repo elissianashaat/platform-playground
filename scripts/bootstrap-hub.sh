@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Install Argo CD on the hub cluster from bootstrap/argocd.
+# Install Argo CD on the hub cluster from bootstrap/argocd, then hand control to the
+# root Application (bootstrap/root-app.yaml), which syncs everything in clusters/hub/.
 # Usage: scripts/bootstrap-hub.sh   (KUBE_CONTEXT defaults to orbstack)
 # Safe to re-run: applying the same manifest again changes nothing.
 set -euo pipefail
@@ -19,6 +20,9 @@ kc kustomize bootstrap/argocd | kc apply --server-side --force-conflicts -f -
 echo "==> Waiting for Argo CD to start (the first run pulls ~1 GB of images)"
 kc -n argocd wait --for=condition=Available deployment --all --timeout=600s
 kc -n argocd rollout status statefulset/argocd-application-controller --timeout=600s
+
+echo "==> Applying the root Application (app of apps)"
+kc apply -f bootstrap/root-app.yaml
 
 echo
 echo "Done. Open the UI with:"
