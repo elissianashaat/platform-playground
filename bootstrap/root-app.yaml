@@ -1,0 +1,21 @@
+# The "app of apps": one Application whose source is a folder of other Applications.
+# Add a file to clusters/hub/, merge it, and Argo CD creates that app. Delete the file,
+# and the app is removed. Applied once by scripts/bootstrap-hub.sh.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/elissianashaat/platform-playground.git
+    targetRevision: main
+    path: clusters/hub       # every file here is an Application (argocd.yaml, later monitoring.yaml, ...)
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd        # child Applications are created in Argo CD's namespace
+  syncPolicy:
+    automated:
+      prune: true            # removing a file from clusters/hub/ removes that Application
+      selfHeal: true         # editing a child Application by hand gets reverted
