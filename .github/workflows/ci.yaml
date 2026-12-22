@@ -59,11 +59,38 @@ jobs:
       - name: zizmor (GitHub Actions security audit)
         run: pipx run zizmor==1.33.1 --offline --format github .
 
+  alerts:
+    name: alerts (promtool)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      # match the Prometheus version kube-prometheus-stack deploys
+      PROMETHEUS_VERSION: 3.16.0
+      PROMETHEUS_SHA256: 68727009472a2c02e1ff7f062fd5b3e637285bffc8fc2d340c76fb449d6e0f34
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: install promtool (checksum-verified)
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          cd "$RUNNER_TEMP"
+          curl -sSfL -o prometheus.tar.gz \
+            "https://github.com/prometheus/prometheus/releases/download/v${PROMETHEUS_VERSION}/prometheus-${PROMETHEUS_VERSION}.linux-amd64.tar.gz"
+          echo "${PROMETHEUS_SHA256}  prometheus.tar.gz" | sha256sum -c -
+          tar -xzf prometheus.tar.gz -C bin --strip-components=1 "prometheus-${PROMETHEUS_VERSION}.linux-amd64/promtool"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: promtool (rule checks and unit tests)
+        run: ./scripts/test-alerts.sh
+
   ci-ok:
     # The single check branch protection requires; it fails if any job failed or was skipped.
     name: ci-ok
     if: always()
-    needs: [lint, security]
+    needs: [lint, security, alerts]
     runs-on: ubuntu-24.04
     permissions: {}
     steps:

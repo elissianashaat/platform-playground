@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Our additions to kube-prometheus-stack. values.yaml (the chart's values) and
+# tests/ (promtool unit tests) live here too but are not Kubernetes resources.
+namespace: monitoring
+
+resources:
+  - argocd-servicemonitor.yaml
+  - rules/gitops-alerts.yaml

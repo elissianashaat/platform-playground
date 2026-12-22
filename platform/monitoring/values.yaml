@@ -1,0 +1,54 @@
+# kube-prometheus-stack values for the hub (OrbStack on a 16 GB laptop).
+
+# OrbStack runs the control plane inside its VM, so these can't be scraped;
+# leaving them on only produces "target down" alerts.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+defaultRules:
+  rules:
+    etcd: false
+    kubeControllerManager: false
+    kubeProxy: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    windows: false
+
+prometheusOperator:
+  # The admission webhook's certificates are patched in at runtime, which keeps the app
+  # permanently OutOfSync in Argo CD. Rules are validated by promtool in CI instead.
+  admissionWebhooks:
+    enabled: false
+    patch:
+      enabled: false
+  tls:
+    enabled: false
+
+prometheus:
+  prometheusSpec:
+    retention: 2d                # a lab: short history, small disk
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+      limits:
+        memory: 1536Mi
+    # Pick up ServiceMonitors and rules from anywhere, not only ones labelled for this Helm release
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+
+grafana:
+  # The password lives in a Secret created by scripts/bootstrap-hub.sh, never in Git.
+  # (Letting the chart generate one makes Argo CD regenerate it on every sync.)
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
