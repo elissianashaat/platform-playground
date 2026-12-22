@@ -8,6 +8,8 @@ reaches `main` through a pull request with automated checks.
 
 - [x] CI checks for every pull request
 - [x] Argo CD hub bootstrapped from this repo
+- [ ] Profiling: continuous profiling of the demo app with Pyroscope
+- [ ] eBPF: metrics and traces without code changes, with Beyla
 - [ ] Kyverno: policy as code, tested in CI
 - [ ] Multi-cluster fleet with ApplicationSets
 
