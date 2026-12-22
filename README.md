@@ -44,6 +44,7 @@ After that, everything comes from `main`:
 | gitleaks | Secrets committed anywhere in the PR's history |
 | zizmor | Security issues in workflows (injection, over-broad permissions, unpinned actions) |
 | kubeconform (strict) | Kubernetes manifests, rendered kustomizations included, that don't match the schema for Kubernetes 1.36 or Argo CD's CRDs |
+| promtool | Alert rules that don't parse, or that fire at the wrong time (unit tests with fake time series) |
 | `ci-ok` | One required check that passes only when every job above passed |
 
 Every third-party action is pinned to a full commit SHA, and each job gets the minimum token permissions.

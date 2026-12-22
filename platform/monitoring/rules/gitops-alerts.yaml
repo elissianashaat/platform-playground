@@ -1,0 +1,52 @@
+# Alerts for the GitOps loop itself: is Argo CD alive, and is the cluster what Git says it should be?
+# Unit-tested with promtool in CI (platform/monitoring/tests/).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: gitops-alerts
+spec:
+  groups:
+    - name: argocd
+      rules:
+        - alert: ArgoCDMetricsMissing
+          expr: absent(up{job="argocd-metrics"} == 1)
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: Argo CD's application controller is not reporting metrics
+            description: >-
+              Prometheus has had no successful scrape of the argocd-metrics service for 5 minutes.
+              The controller is down or unreachable, and every other Argo CD alert is blind until it is fixed.
+
+        - alert: ArgoCDAppUnhealthy
+          expr: argocd_app_info{health_status!~"Healthy|Progressing|Suspended"} == 1
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Application {{ $labels.name }} is {{ $labels.health_status }}"
+            description: >-
+              Argo CD reports {{ $labels.name }} as {{ $labels.health_status }} for 10 minutes.
+              Check the app's resources in the Argo CD UI or with `argocd app get {{ $labels.name }}`.
+
+        - alert: ArgoCDAppOutOfSync
+          expr: argocd_app_info{sync_status!="Synced"} == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Application {{ $labels.name }} has been {{ $labels.sync_status }} for 15 minutes"
+            description: >-
+              The cluster does not match Git for {{ $labels.name }}. With auto-sync on, this usually means
+              a sync keeps failing, or Argo CD cannot render the app (Unknown).
+
+        - alert: ArgoCDSyncFailing
+          expr: increase(argocd_app_sync_total{phase=~"Error|Failed"}[15m]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "Syncs of {{ $labels.name }} are failing"
+            description: >-
+              At least one sync of {{ $labels.name }} ended in {{ $labels.phase }} in the last 15 minutes.
+              The last sync's message is in `argocd app get {{ $labels.name }}`.
