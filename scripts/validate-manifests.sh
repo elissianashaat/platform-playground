@@ -15,7 +15,7 @@ kubeconform_args=(
   -strict                                # unknown fields are errors, not ignored
   -summary                               # print a count at the end
   -kubernetes-version "$KUBERNETES_VERSION"
-  -skip CustomResourceDefinition         # no schema exists for CRDs themselves (see PR description)
+  -skip CustomResourceDefinition         # no schema for the CRD kind itself; resources that use CRDs are still checked
   -schema-location "$K8S_SCHEMAS/{{.NormalizedKubernetesVersion}}-standalone{{.StrictSuffix}}/{{.ResourceKind}}{{.KindSuffix}}.json"
   -schema-location "$CRD_SCHEMAS/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
 )
